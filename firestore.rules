@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Put YOUR ID here (from the app: tap your name at the top → copy ID)
+    function isOwner() {
+      return request.auth != null && request.auth.uid == "OWNER_ID";
+    }
+
+    // Public ranking: everyone in the app can see it, each person edits only their own.
+    match /board/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+      allow delete: if isOwner();
+    }
+
+    // Real numbers: only the person and the owner can see them.
+    match /logs/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if isOwner();
+    }
+  }
+}
