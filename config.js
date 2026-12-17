@@ -11,5 +11,5 @@ window.MARATHON_CONFIG = {
     messagingSenderId: "92479996386",
     appId: "1:92479996386:web:eed362c308cc3b4dbe39bb"
   },
-  ownerId: ""
+  ownerId: "Rk5LfeoKg5YQIOvKmGcHMxhihG43"
 };
