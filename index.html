@@ -216,7 +216,8 @@ var PK={
  altyn:{n:'Altyn',k:'Алтын',e:'🥇',c:'#f4c969',f1:10,f5:8,die:8,zas:8,abu:8,tvh:8,rus:['Бауырластық','Ықылас','Hasta'],book:400,music:80,mm:'20×4',kal:1500,sor:500}
 };
 var CHK=[['f1','F1'],['f5','F5'],['die','Dieta'],['zas','Zashita'],['abu','Abu'],['tvh','Tvh']];
-var LABEL={kal:'Kalima',sor:'Sorry',f1:'F1',f5:'F5',die:'Dieta',zas:'Zashita',abu:'Abu',tvh:'Tvh',rus:'Рус',book:'Book',music:'Music'};
+var LABEL={kal:'Kalima',sor:'Sorry',f1:'F1',f5:'F5',die:'Dieta',zas:'Zashita',abu:'Abu',tvh:'Tvh',rus:'Рус',book:'Book',music:'Music',quran:'Құран'};
+var QURAN=40,QMODE={read:'📖 Құранға түстім',learn:'🌱 Құран үйреніп жатырмын'};
 
 function dayDate(i){return new Date(START+i*864e5)}
 function todayIdx(){var n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-START)/864e5)}
@@ -238,6 +239,8 @@ function stats(l){
  var rc=0;P.rus.forEach(function(_,j){if(o['r'+j])rc++});r.rus={d:rc,c:rc,t:P.rus.length};
  var b=sumK(l,'book');r.book={d:b,c:b,t:P.book};
  var m=sumK(l,'music');r.music={d:m,c:m,t:P.music};
+ if(l.qmode==='read'){var q=sumK(l,'quran');r.quran={d:q,c:q,t:QURAN}}
+ else if(l.qmode==='learn'){var qq=o.q?1:0;r.quran={d:qq,c:qq,t:1}}
  return r}
 function progress(l){var s=stats(l),a=0,n=0;for(var k in s){a+=Math.min(1,s[k].c/s[k].t);n++}return a/n}
 function pct(l){return Math.round(progress(l)*100)}
@@ -293,6 +296,7 @@ function renderMain(){
  renderHeader();
  if(!S.loaded)n=h('div',{class:'load'},h('div',{class:'m'},'🌙'),h('p',null,'Жүктелуде…'));
  else if(!S.log)n=viewLogin();
+ else if(!S.log.qmode&&S.tab!=='admin')n=viewQuran();
  else n=S.tab==='cal'?viewCal():S.tab==='rate'?viewRate():(S.tab==='admin'&&S.owner)?viewAdmin():viewCheck();
  a.replaceChildren(n);
  var tb=$('#tabs');tb.hidden=!S.log;
@@ -326,12 +330,24 @@ function viewLogin(){
  var hint=isStandalone()?null:h('div',{class:'hint'},'📲 Алдымен қосымшаны телефон экранына қосыңыз: iPhone Safari → «Бөлісу» ⬆ → «Басты экранға қосу». Android Chrome → ⋮ → «Басты экранға қосу». Содан кейін сол белгішеден ашып тіркеліңіз, әйтпесе деректер басқа жерде қалады.');
  return h('div',{class:'view'},h('div',{class:'card'},h('h2',null,'Марафонға қосылу'),h('p',null,'Есіміңізді жазып, пакетті таңдаңыз. Қатысушылар: '+S.board.length+'/'+MAXP),hint,
   h('label',{class:'l'},'Есіміңіз'),name,h('label',{class:'l'},'Пакет'),pkPicker(null,function(k){pkg=k}),btn,err))}
+function qPicker(cur,on){
+ var box=h('div',{class:'pk'});
+ ['read','learn'].forEach(function(k){
+  var b=h('button',{type:'button',class:'big','aria-pressed':String(cur===k),on:{click:function(){on(k);box.querySelectorAll('.big').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')}}},QMODE[k]);
+  box.append(b)});
+ return box}
+function viewQuran(){
+ var pick=null,err=h('div',{class:'err'});
+ return h('div',{class:'view'},h('div',{class:'card'},h('h2',null,'Құран'),h('p',null,'Біреуін таңдаңыз. Бұл бір рет қана сұралады.'),
+  qPicker(null,function(k){pick=k;err.textContent=''}),
+  h('button',{class:'btn',style:'margin-top:18px',on:{click:function(){if(!pick){err.textContent='Біреуін таңдаңыз';return}S.log.qmode=pick;scheduleSave();renderMain();window.scrollTo(0,0)}}},'Сақтау ✨'),err))}
 function profileSheet(){
- var pkg=S.log.pkg,name=h('input',{class:'inp',maxlength:24,value:S.log.name});
+ var pkg=S.log.pkg,qm=S.log.qmode,name=h('input',{class:'inp',maxlength:24,value:S.log.name});
  var cp=h('button',{class:'add',on:{click:async function(){try{await navigator.clipboard.writeText(S.uid);cp.textContent='✓'}catch(e){cp.textContent='⚠'}setTimeout(function(){cp.textContent='📋'},2000)}}},'📋');
  openSheet(h('div',null,h('h2',{style:'color:var(--gold);margin-bottom:6px'},'Профиль'),
   h('label',{class:'l'},'Есіміңіз'),name,h('label',{class:'l'},'Пакет'),pkPicker(pkg,function(k){pkg=k}),
-  h('button',{class:'btn',style:'margin-top:16px',on:{click:function(){var n=name.value.trim();if(n.length<2)return;S.log.name=n;S.log.pkg=pkg;scheduleSave();closeSheet();renderMain()}}},'Сақтау'),
+  h('label',{class:'l'},'Құран'),qPicker(qm,function(k){qm=k}),
+  h('button',{class:'btn',style:'margin-top:16px',on:{click:function(){var n=name.value.trim();if(n.length<2)return;S.log.name=n;S.log.pkg=pkg;if(qm)S.log.qmode=qm;scheduleSave();closeSheet();renderMain()}}},'Сақтау'),
   h('label',{class:'l'},'Сіздің ID (әкімшіге керек)'),h('div',{class:'idrow'},h('code',null,S.uid),cp)))}
 
 /* ---------- 1. чеклист ---------- */
@@ -371,11 +387,13 @@ function viewCheck(){
   h('div',{class:'sec'},'Айлық · бүгін орындалды ма?'),
   CHK.map(function(x){return chkRow(i,x[0])}),
   numRow(i,'book',P.book,'Бүгін оқыған беттер · айлық '+P.book+' (кітап 376 бет)',10,false),
+  L.qmode==='read'?numRow(i,'quran',QURAN,'Бүгін оқығаныңыз · айлық '+QURAN,1,false):null,
   numRow(i,'music',P.music,'Бүгінгі саны · айлық '+P.mm+'='+P.music,1,false));
  root.append(card);
  var once=L.once||{};
  root.append(h('div',{class:'card'},h('h2',null,'Рус'),h('p',null,'Айлық міндет · бір рет белгіленеді'),
   P.rus.map(function(t,j){var b=h('button',{class:'chk','aria-pressed':String(!!once['r'+j]),on:{click:function(){var c=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(c));if(!S.log.once)S.log.once={};if(c)S.log.once['r'+j]=true;else delete S.log.once['r'+j];scheduleSave();refreshChips()}}},h('span',{class:'box'},'✓'),h('span',{class:'t'},h('b',null,t)));return h('div',{class:'row'},b)}),
+  L.qmode==='learn'?(function(){var b=h('button',{class:'chk','aria-pressed':String(!!once.q),on:{click:function(){var c=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(c));if(!S.log.once)S.log.once={};if(c)S.log.once.q=true;else delete S.log.once.q;scheduleSave();refreshChips()}}},h('span',{class:'box'},'✓'),h('span',{class:'t'},h('b',null,'Құранға түстім')),h('span',{class:'chip','data-chip':'quran'}));return h('div',{class:'row'},b)})():null,
   h('div',{style:'margin-top:8px'},h('span',{class:'chip','data-chip':'rus'}))));
  setTimeout(refreshChips,0);
  return root}
@@ -398,13 +416,14 @@ function viewCal(){
   h('div',{class:'leg'},h('span',null,'😊 Ораза: '+cntK(L,'fast')+'/'+DAYS),h('span',null,'🌙 Тахаджуд: '+cntK(L,'taj')+'/'+DAYS))))}
 
 /* ---------- 3. қалалар ---------- */
-var BN={kal:'Мешіт',sor:'Минарет',f1:'Үй',f5:'Үй',die:'Бақ',zas:'Қамал',abu:'Үй',tvh:'Бұлақ',rus:'Киіз үй',book:'Кітапхана',music:'Сахна'};
+var BN={kal:'Мешіт',sor:'Минарет',f1:'Үй',f5:'Үй',die:'Бақ',zas:'Қамал',abu:'Үй',tvh:'Бұлақ',rus:'Киіз үй',book:'Кітапхана',music:'Сахна',quran:'Медресе'};
 var PAL={qola:{wall:'#ffe0cc',roof:['#e8778f','#f2a35e','#c9689f']},kumis:{wall:'#e4e6ff',roof:['#8f8cea','#6db3ea','#b88ce2']},altyn:{wall:'#fff1c9',roof:['#f6bb45','#f2895c','#ea6b7d']}};
 var HF=[0,.38,.62,.85,1];
 var SLOTS=[
  {k:'abu',t:'house',x:30,y:94,w:18,h:20,s:.8},
  {k:'rus',t:'yurt',x:84,y:92,w:24,h:20,s:.8},
  {k:'music',t:'gazebo',x:140,y:94,w:22,h:22,s:.8},
+ {k:'quran',t:'library',x:174,y:93,w:22,h:24,s:.8},
  {k:'f1',t:'house',x:20,y:116,w:20,h:24},
  {k:'die',t:'tree',x:44,y:116,w:18,h:30},
  {k:'book',t:'library',x:70,y:116,w:26,h:26},
@@ -416,7 +435,7 @@ var SLOTS=[
 ];
 function f(n){return +n.toFixed(1)}
 function lvMap(l){var s=stats(l),o={};for(var k in s)o[k]=Math.min(4,Math.floor(Math.min(1,s[k].c/s[k].t)*4+1e-9));return o}
-function lvOf(b){var l=b.lv||{},base=Math.min(4,Math.floor((+b.percent||0)/25)),o={};Object.keys(LABEL).forEach(function(k){var v=l[k];o[k]=(typeof v==='number'&&isFinite(v))?Math.max(0,Math.min(4,Math.floor(v))):base});return o}
+function lvOf(b){var l=b.lv||{},base=Math.min(4,Math.floor((+b.percent||0)/25)),o={};Object.keys(LABEL).forEach(function(k){var v=l[k];o[k]=(typeof v==='number'&&isFinite(v))?Math.max(0,Math.min(4,Math.floor(v))):(b.lv&&k==='quran'?0:base)});return o}
 function bld(s,L,pk,idx){
  var C=PAL[pk]||PAL.qola,wall=C.wall,roof=C.roof[idx%3],alt=C.roof[(idx+1)%3],x=s.x,y=s.y,sc=s.s||1,w=s.w*sc,H=s.h*sc*HF[L],bh,lit=L>=3;
  if(L<1)return '<rect x="'+f(x-w/2)+'" y="'+(y-2)+'" width="'+f(w)+'" height="2" rx="1" fill="none" stroke="#ffd66b" stroke-opacity=".45" stroke-dasharray="2 2"/>';
@@ -455,9 +474,9 @@ function cityScene(lv,pkg,p,gid){
  o+='<path d="M0 44Q50 12 100 38T200 26V54Q150 70 100 52T0 64Z" fill="url(#au'+g+')" opacity="'+(.08+.4*k).toFixed(2)+'"/>';
  o+='<circle cx="170" cy="22" r="15" fill="#fff3c4" opacity=".1"/><circle cx="170" cy="22" r="7" fill="#fff0b8" mask="url(#mk'+g+')"/>';
  o+='<path d="M0 100Q50 88 110 96T200 90V130H0Z" fill="#2a2470"/>';
- SLOTS.slice(0,3).forEach(function(s,j){o+=bld(s,lv[s.k]|0,pkg,j)});
+ SLOTS.slice(0,4).forEach(function(s,j){o+=bld(s,lv[s.k]|0,pkg,j)});
  o+='<rect width="200" height="130" fill="url(#cg'+g+')"/><rect y="116" width="200" height="14" fill="url(#wt'+g+')"/><path d="M4 117Q8 113.5 22 114.5H178Q192 113.5 196 117Z" fill="#43398f"/>';
- o+='<g id="fr'+g+'">';SLOTS.slice(3).forEach(function(s,j){o+=bld(s,lv[s.k]|0,pkg,j+3)});o+='</g>';
+ o+='<g id="fr'+g+'">';SLOTS.slice(4).forEach(function(s,j){o+=bld(s,lv[s.k]|0,pkg,j+4)});o+='</g>';
  o+='<g clip-path="url(#cp'+g+')"><use href="#fr'+g+'" transform="translate(0 232) scale(1 -1)" opacity=".24"/></g>';
  o+='<path d="M20 121h14M70 124h18M120 120h12M150 125h16" stroke="#9aa0ff" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/>';
  for(i=0;i<Math.min(8,Math.floor(pp/12.5));i++)o+='<g class="ff" style="animation-delay:'+(i*.37).toFixed(2)+'s"><circle cx="'+LP[i][0]+'" cy="'+LP[i][1]+'" r="4.2" fill="#ffd66b" opacity=".25"/><circle cx="'+LP[i][0]+'" cy="'+LP[i][1]+'" r="1.5" fill="#ffeaa8"/></g>';
@@ -465,7 +484,7 @@ function cityScene(lv,pkg,p,gid){
 function cityDetail(b){
  var lv=lvOf(b),P=PK[b.pkg]||PK.qola,w=h('div',{class:'bc'});w.innerHTML=cityScene(lv,b.pkg,b.p,'s');
  return h('div',null,h('div',{style:'display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px'},h('h2',{style:'color:var(--gold)'},b.name),h('span',{class:'chip'},P.e+' '+P.n+' · '+Math.round(b.p)+'%')),w,
-  h('div',{class:'lgd'},Object.keys(BN).map(function(k){var l=lv[k];return h('div',null,h('span',null,BN[k]+' · '+LABEL[k]),h('b',null,'★'.repeat(l)+'☆'.repeat(4-l)))})),
+  h('div',{class:'lgd'},Object.keys(BN).filter(function(k){return k!=='quran'||(b.lv&&'quran' in b.lv)}).map(function(k){var l=lv[k];return h('div',null,h('span',null,BN[k]+' · '+LABEL[k]),h('b',null,'★'.repeat(l)+'☆'.repeat(4-l)))})),
   h('button',{class:'btn ghost',style:'margin-top:16px',on:{click:closeSheet}},'Жабу'))}
 
 /* жер шары */
@@ -513,15 +532,15 @@ function viewRate(){
 /* ---------- 4. иесіне: нақты сандар ---------- */
 function safeC(c){c=String(c);return /^[=+\-@]/.test(c)?"'"+c:c}
 function exportSummary(){
- var cols=['kal','sor','f1','f5','die','zas','abu','tvh','rus','book','music'],ti=todayIdx();
- var a=[['Есім','Пакет','%'].concat(cols.map(function(c){return LABEL[c]}),['Ораза күні','Тахаджуд күні','Бүгін толтырды'])];
+ var cols=['kal','sor','f1','f5','die','zas','abu','tvh','rus','book','music','quran'],ti=todayIdx();
+ var a=[['Есім','Пакет','Құран түрі','%'].concat(cols.map(function(c){return LABEL[c]}),['Ораза күні','Тахаджуд күні','Бүгін толтырды'])];
  S.all.map(function(d){return{d:d,s:stats(d),p:pct(d)}}).sort(function(x,y){return y.p-x.p}).forEach(function(r){
-  a.push([safeC(r.d.name),(PK[r.d.pkg]||PK.qola).n,r.p].concat(cols.map(function(c){return r.s[c].d}),[cntK(r.d,'fast'),cntK(r.d,'taj'),(r.d.days&&r.d.days[ti])?1:0]))});
+  a.push([safeC(r.d.name),(PK[r.d.pkg]||PK.qola).n,r.d.qmode==='read'?'Түстім':r.d.qmode==='learn'?'Үйреніп жатыр':'—',r.p].concat(cols.map(function(c){return r.s[c]?r.s[c].d:'—'}),[cntK(r.d,'fast'),cntK(r.d,'taj'),(r.d.days&&r.d.days[ti])?1:0]))});
  return a}
 function exportDaily(){
- var a=[['Есім','Пакет','Күн №','Күні','Kalima','Sorry','F1','F5','Dieta','Zashita','Abu','Tvh','Book','Music','Ораза','Тахаджуд']];
+ var a=[['Есім','Пакет','Күн №','Күні','Kalima','Sorry','F1','F5','Dieta','Zashita','Abu','Tvh','Book','Music','Құран','Ораза','Тахаджуд']];
  S.all.forEach(function(d){Object.keys(d.days||{}).map(Number).sort(function(x,y){return x-y}).forEach(function(i){var o=d.days[i],t=dayDate(i);
-  a.push([safeC(d.name),(PK[d.pkg]||PK.qola).n,i+1,t.toISOString().slice(0,10),o.kal||0,o.sor||0,o.f1?1:0,o.f5?1:0,o.die?1:0,o.zas?1:0,o.abu?1:0,o.tvh?1:0,o.book||0,o.music||0,o.fast?1:0,o.taj?1:0])})});
+  a.push([safeC(d.name),(PK[d.pkg]||PK.qola).n,i+1,t.toISOString().slice(0,10),o.kal||0,o.sor||0,o.f1?1:0,o.f5?1:0,o.die?1:0,o.zas?1:0,o.abu?1:0,o.tvh?1:0,o.book||0,o.music||0,o.quran||0,o.fast?1:0,o.taj?1:0])})});
  return a}
 function toTSV(a){return a.map(function(r){return r.map(function(c){return String(c).replace(/[\t\r\n]+/g,' ')}).join('\t')}).join('\n')}
 function toCSV(a){return '﻿'+a.map(function(r){return r.map(function(c){c=String(c);return /[",;\r\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\r\n')}
@@ -537,7 +556,7 @@ function viewAdmin(){
  var ti=todayIdx(),rows=S.all.map(function(d){return{d:d,s:stats(d),p:pct(d)}}).sort(function(a,b){return b.p-a.p});
  var avg=rows.length?Math.round(rows.reduce(function(s,r){return s+r.p},0)/rows.length):0;
  var today=rows.filter(function(r){return ti>=0&&r.d.days&&r.d.days[ti]}).length;
- var cols=['kal','sor','f1','f5','die','zas','abu','tvh','rus','book','music'];
+ var cols=['kal','sor','f1','f5','die','zas','abu','tvh','rus','book','music','quran'];
  var thead=h('tr',null,h('th',null,'Есім'),h('th',null,'Пакет'),h('th',null,'%'),cols.map(function(c){return h('th',null,LABEL[c])}),h('th',null,'Ораза'),h('th',null,'Тахаджуд'),h('th',null,'Бүгін'),h('th',null,''));
  var tb=h('tbody');
  rows.forEach(function(r){
@@ -545,7 +564,7 @@ function viewAdmin(){
    if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='Растау?';setTimeout(function(){x.classList.remove('sure');x.textContent='✕'},3000);return}
    db.doc('logs/'+r.d.id).delete().catch(function(){});db.doc('board/'+r.d.id).delete().catch(function(){})}}},'✕');
   tb.append(h('tr',null,h('td',null,r.d.name),h('td',null,P.e+' '+P.n),h('td',{class:'g'},r.p+'%'),
-   cols.map(function(c){var s=r.s[c];return h('td',{class:s.d>=s.t?'g':''},s.d+'/'+s.t)}),
+   cols.map(function(c){var s=r.s[c];return s?h('td',{class:s.d>=s.t?'g':''},s.d+'/'+s.t):h('td',null,'—')}),
    h('td',null,cntK(r.d,'fast')+'/'+DAYS),h('td',null,cntK(r.d,'taj')+'/'+DAYS),h('td',null,(r.d.days&&r.d.days[ti])?'✓':'—'),h('td',null,x)))});
  return h('div',{class:'view'},h('div',{class:'card'},h('h2',null,'🔒 Нақты сандар'),h('p',null,'Бұл бет тек сізге көрінеді. Қатысушыларға тек пайыз бен шам көрсетіледі.'),h('div',{style:'height:12px'}),
   h('div',{class:'tot'},h('div',null,h('b',null,rows.length),h('span',null,'қатысушы')),h('div',null,h('b',null,avg+'%'),h('span',null,'орташа')),h('div',null,h('b',null,today),h('span',null,'бүгін толтырды'))),

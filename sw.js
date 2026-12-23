@@ -1,6 +1,6 @@
 // Service worker: lets the app open fast and work offline.
 // When you change files, change the version below so phones get the new files.
-const CACHE = 'marafon-v2';
+const CACHE = 'marafon-v3';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
